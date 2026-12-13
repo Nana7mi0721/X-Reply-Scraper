@@ -3,8 +3,8 @@ data/
 outputs/
 launcher_settings.json
 
-# 本地文档目录
-docs/
+# 本地临时文档目录
+docs/temp/
 
 # Python
 __pycache__/
