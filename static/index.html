@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X Reply Scraper · 帖子与回复树抓取</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --bg-elev: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-hover: #f1f5f9;
+    --bg-code: #0f172a;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-muted: #64748b;
+    --accent: #1d9bf0;
+    --accent-hover: #1484d1;
+    --accent-soft: rgba(29, 155, 240, 0.11);
+    --accent-border: rgba(29, 155, 240, 0.32);
+    --ok: #16a34a;
+    --ok-soft: rgba(22, 163, 74, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --err: #dc2626;
+    --err-soft: rgba(220, 38, 38, 0.11);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b0f16;
+    --bg-elev: #121822;
+    --bg-subtle: #161e2b;
+    --bg-hover: #1c2536;
+    --bg-code: #070a0f;
+    --border: #232d3f;
+    --border-strong: #334155;
+    --ink: #e8eef6;
+    --ink-2: #cbd5e1;
+    --ink-muted: #8b9bb4;
+    --accent: #38bdf8;
+    --accent-hover: #56cbfa;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.35);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.14);
+    --err: #f87171;
+    --err-soft: rgba(248, 113, 113, 0.15);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---------------------------------------------------------------- Header */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 22px;
+    height: 58px;
+    background: var(--bg-elev);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    flex: none;
+    display: block;
+  }
+  .brand-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
+  }
+  @media (max-width: 720px) { .brand-sub { display: none; } }
+
+  .spacer { flex: 1; }
+
+  .account-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .account-pill:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+  .account-pill .led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+    flex: none;
+  }
+  .account-pill.ok { background: var(--ok-soft); border-color: rgba(22, 163, 74, 0.32); }
+  .account-pill.ok .led { background: var(--ok); }
+  .account-pill.warn { background: var(--warn-soft); border-color: rgba(217, 119, 6, 0.35); }
+  .account-pill.warn .led { background: var(--warn); }
+  .account-pill.bad { background: var(--err-soft); border-color: rgba(220, 38, 38, 0.35); }
+  .account-pill.bad .led { background: var(--err); }
+  .account-pill.cdp { background: var(--accent-soft); border-color: var(--accent-border); }
+  .account-pill.cdp .led { background: var(--accent); }
+
+  /* ---------------------------------------------------------------- Buttons */
+  button {
+    font: inherit;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s, border-color .15s, color .15s, transform .08s, opacity .15s;
+    user-select: none;
+  }
+  button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+  button:active:not(:disabled) { transform: translateY(0.5px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  [data-theme="dark"] button.primary { color: #05131f; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  button.danger {
+    background: var(--err-soft);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: var(--err);
+    font-weight: 600;
+  }
+  button.danger:hover:not(:disabled) { background: rgba(220, 38, 38, 0.18); border-color: var(--err); }
+
+  button.ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink-muted);
+  }
+  button.ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--ink); }
+
+  button.sm { padding: 5px 10px; font-size: 12.5px; }
+  button.xs { padding: 3px 8px; font-size: 12px; }
+  button.full { width: 100%; padding: 10px 16px; font-size: 14px; }
+
+  /* ---------------------------------------------------------------- Account Drawer Popover */
+  .account-popover-wrap { position: relative; }
+  .popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 16px;
+    z-index: 40;
+  }
+  .popover-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .popover-meta {
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  .popover-meta div { overflow-wrap: anywhere; word-break: normal; }
+
+  /* ---------------------------------------------------------------- Layout */
+  main.workspace {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 18px 22px 44px;
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1040px) {
+    main.workspace { grid-template-columns: 1fr; padding: 14px; }
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-body { padding: 16px; }
+
+  /* ---------------------------------------------------------------- Form & Inputs */
+  input[type="text"], input[type="number"], input[type="search"], select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    width: 100%;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-elev);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .field { margin-bottom: 14px; }
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .field-label { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .field-hint { font-size: 12px; color: var(--ink-muted); margin-top: 5px; line-height: 1.45; }
+  .field-hint.ok { color: var(--ok); }
+  .field-hint.err { color: var(--err); }
+  .field-disabled { opacity: .48; pointer-events: none; }
+
+  .url-input-wrap { position: relative; }
+  .url-input-wrap input { padding-right: 34px; font-size: 13.5px; }
+  .url-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 15px;
+  }
+  .url-clear:hover { background: var(--bg-hover); color: var(--ink); }
+
+  /* Segmented Control */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 3px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .seg button {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 8px;
+    border-radius: 7px;
+  }
+  .seg button:hover:not(:disabled) { color: var(--ink); background: transparent; border-color: transparent; }
+  .seg button.active {
+    background: var(--bg-elev);
+    color: var(--ink);
+    font-weight: 600;
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Quick Chips */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .chip:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); }
+  .chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .chip-input {
+    width: 64px !important;
+    padding: 4px 7px !important;
+    font-size: 12.5px !important;
+    text-align: center;
+  }
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--border);
+  }
+  .toggle-row:first-of-type { border-top: none; padding-top: 2px; }
+  .toggle-copy { flex: 1; min-width: 0; }
+  .toggle-title { font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .toggle-desc { font-size: 12px; color: var(--ink-muted); margin-top: 2px; line-height: 1.4; }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    flex: none;
+    cursor: pointer;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch .track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--border-strong);
+    transition: background .18s;
+  }
+  .switch .thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform .18s;
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track .thumb { transform: translateX(18px); }
+  .switch input:disabled + .track { opacity: .45; cursor: not-allowed; }
+
+  /* Advanced Collapsible */
+  details.advanced {
+    margin: 10px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+  }
+  details.advanced > summary {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.advanced > summary::-webkit-details-marker { display: none; }
+  details.advanced > summary .chev { transition: transform .15s; color: var(--ink-muted); }
+  details.advanced[open] > summary .chev { transform: rotate(90deg); }
+  .advanced-body {
+    padding: 4px 12px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-hover);
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .tag.accent { background: var(--accent-soft); color: var(--accent); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.err { background: var(--err-soft); color: var(--err); }
+
+  /* ---------------------------------------------------------------- Notices */
+  .notice {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    margin-bottom: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .notice.warn { background: var(--warn-soft); border-color: rgba(217, 119, 6, 0.35); }
+  .notice.err { background: var(--err-soft); border-color: rgba(220, 38, 38, 0.35); color: var(--err); }
+  .notice.ok { background: var(--ok-soft); border-color: rgba(22, 163, 74, 0.35); color: var(--ok); }
+
+  /* ---------------------------------------------------------------- Monitor */
+  .progress-wrap { margin-bottom: 12px; }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width .25s ease;
+  }
+  .progress-fill.indeterminate {
+    width: 38% !important;
+    animation: slideIndeterminate 1.4s ease-in-out infinite;
+  }
+  @keyframes slideIndeterminate {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(300%); }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-tile {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+  }
+  .stat-tile .k { font-size: 11.5px; color: var(--ink-muted); }
+  .stat-tile .v {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-tile .v.sm { font-size: 13px; font-weight: 600; padding-top: 3px; }
+
+  .log-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .log {
+    height: 185px;
+    overflow-y: auto;
+    background: var(--bg-code);
+    color: #dbe4f0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log .l-sys { color: #7dd3fc; }
+  .log .l-ok { color: #4ade80; }
+  .log .l-warn { color: #fbbf24; }
+  .log .l-error, .log .l-err { color: #f87171; }
+
+  /* ---------------------------------------------------------------- Right Tabs */
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+  .tab-btn {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    color: var(--ink-muted);
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--ink); border-color: transparent; }
+  .tab-btn.active {
+    background: var(--bg-elev);
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elev);
+    position: sticky;
+    top: 58px;
+    z-index: 15;
+  }
+  .toolbar button { white-space: nowrap; }
+  .search-box {
+    position: relative;
+    flex: 1 1 140px;
+    min-width: 130px;
+    max-width: 240px;
+  }
+  .search-box input { padding: 6px 10px; font-size: 12.5px; }
+
+  .meta-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .meta-ribbon .kv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .meta-ribbon strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------------------------------------------------------------- Tree View */
+  .canvas-body { padding: 16px; min-height: 460px; }
+
+  .welcome {
+    max-width: 520px;
+    margin: 34px auto;
+    text-align: center;
+    padding: 10px;
+  }
+  .welcome h3 { margin: 0 0 8px; font-size: 17px; color: var(--ink); }
+  .welcome p { margin: 0 0 22px; font-size: 13.5px; color: var(--ink-muted); }
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 640px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-box {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+  }
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+  }
+  .step-box .st { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+  .step-box .sd { font-size: 12px; color: var(--ink-muted); line-height: 1.45; }
+
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin: 18px 0 10px;
+    text-transform: none;
+  }
+  .section-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .section-divider:first-child { margin-top: 0; }
+
+  .tweet {
+    position: relative;
+    border-left: 2px solid var(--border);
+    padding-left: 14px;
+    margin: 8px 0 8px 4px;
+    transition: border-color .15s;
+  }
+  .tweet:hover { border-left-color: var(--border-strong); }
+  .tweet.root {
+    border: 1px solid var(--accent-border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    padding: 12px 14px;
+    margin: 4px 0 14px 0;
+  }
+  .tweet.match-highlight {
+    background: var(--accent-soft);
+    border-radius: var(--radius-sm);
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-right: 8px;
+  }
+  .tweet-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .tweet-toggle {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 11px;
+    flex: none;
+  }
+  .tweet-toggle:hover { background: var(--bg-hover); color: var(--ink); }
+  .tweet.collapsed > .tweet-head .tweet-toggle .caret { transform: rotate(-90deg); display: inline-block; }
+  .tweet.collapsed > .tweet-body { display: none; }
+
+  .avatar-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .tweet.root .avatar-badge { width: 26px; height: 26px; font-size: 12px; }
+  .tweet .who { font-weight: 700; color: var(--ink); }
+  .tweet .handle { color: var(--ink-muted); font-size: 12.5px; }
+  .tweet .t-time { color: var(--ink-muted); font-size: 12px; }
+  .tweet-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: .65;
+    transition: opacity .15s;
+  }
+  .tweet:hover > .tweet-head .tweet-actions { opacity: 1; }
+
+  .tweet-body { padding: 4px 0 2px 27px; }
+  .tweet.root > .tweet-body { padding-left: 33px; }
+  .tweet-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ink);
+    font-size: 13.8px;
+    line-height: 1.65;
+    margin: 3px 0 6px;
+  }
+  .tweet.root > .tweet-body > .tweet-text { font-size: 14.5px; }
+
+  .tweet-metrics {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin: 4px 0 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tweet-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+  }
+  .media-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    font-size: 12px;
+  }
+  .tweet-quote {
+    margin: 7px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--bg-elev);
+    font-size: 12.5px;
+  }
+  .tweet-quote-head { color: var(--ink-muted); margin-bottom: 3px; font-size: 12px; }
+  .tweet-children { margin-top: 6px; }
+  .collapsed-hint {
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    margin-left: 4px;
+  }
+
+  /* ---------------------------------------------------------------- Markdown Tab */
+  .md-pre {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 70vh;
+    overflow-y: auto;
+    color: var(--ink);
+  }
+
+  /* ---------------------------------------------------------------- History Tab */
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    margin-bottom: 10px;
+    transition: border-color .15s, background .15s;
+  }
+  .history-item:hover { border-color: var(--border-strong); background: var(--bg-elev); }
+  .history-item.active-preview { border-color: var(--accent-border); background: var(--accent-soft); }
+  .history-info { flex: 1; min-width: 220px; }
+  .history-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    cursor: pointer;
+  }
+  .history-title:hover { color: var(--accent); }
+  .history-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 4px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .empty {
+    text-align: center;
+    color: var(--ink-muted);
+    padding: 28px 12px;
+    font-size: 13.5px;
+  }
+
+  /* ---------------------------------------------------------------- Toast */
+  .toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    background: var(--ink);
+    color: var(--bg-elev);
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-md);
+    max-width: 360px;
+    animation: toastIn .18s ease-out;
+  }
+  .toast.err { background: var(--err); color: #ffffff; }
+  .toast.ok { background: var(--ok); color: #ffffff; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .code-line {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    word-break: break-all;
+    color: var(--ink-2);
+    margin: 6px 0;
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-icon" src="/static/favicon.svg" alt="" />
+    <span>X Reply Scraper</span>
+    <span class="brand-sub">帖子与完整回复树抓取工具</span>
+  </div>
+
+  <span class="spacer"></span>
+
+  <div class="account-popover-wrap">
+    <button type="button" class="account-pill" id="accountBtn" aria-expanded="false">
+      <span class="led"></span>
+      <span id="authText">检查登录态…</span>
+      <span style="font-size:10px; opacity:.65">▾</span>
+    </button>
+
+    <div class="popover" id="accountPopover" hidden>
+      <div class="popover-title">
+        <span>账号与浏览器连接</span>
+        <button type="button" class="ghost xs" id="closePopoverBtn">✕</button>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <div class="seg" id="loginModeSeg">
+          <button type="button" data-mode="profile" class="active">独立 Profile（推荐）</button>
+          <button type="button" data-mode="cdp">接管已有 Chrome</button>
+        </div>
+      </div>
+
+      <div id="profilePane">
+        <div class="popover-meta" id="authDetailBox">正在获取状态…</div>
+        <div class="row">
+          <button type="button" class="primary sm" id="loginBtn" style="flex:1">打开登录窗口</button>
+          <button type="button" class="sm" id="reloginBtn" hidden>切换账号</button>
+          <button type="button" class="sm" id="refreshAuthBtn">刷新</button>
+        </div>
+      </div>
+
+      <div id="cdpPane" hidden>
+        <div class="field" style="margin-bottom:8px">
+          <div class="field-head">
+            <span class="field-label">Chrome CDP 地址</span>
+          </div>
+          <input type="text" id="cdpUrl" placeholder="http://127.0.0.1:9222" value="http://127.0.0.1:9222" />
+          <div class="field-hint">先用远程调试端口启动 Chrome，再点测试连接。结束抓取时不会关闭你的浏览器。</div>
+        </div>
+        <div class="code-line">chrome.exe --remote-debugging-port=9222</div>
+        <div id="cdpStatusNotice" class="notice" hidden style="margin-top:8px; margin-bottom:8px"></div>
+        <div class="row">
+          <button type="button" class="primary sm" id="testCdpBtn" style="flex:1">测试 CDP 连接</button>
+          <button type="button" class="sm" id="copyCdpCmdBtn">复制启动命令</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="sm" id="openOutputsBtn" title="在文件资源管理器中打开 outputs 目录">导出目录</button>
+  <button type="button" class="sm ghost" id="themeBtn" title="切换浅色 / 深色主题">深色</button>
+  <button type="button" class="sm ghost" id="shutdownBtn" title="安全关闭本地后台服务并退出程序" style="color: var(--err)">关闭服务</button>
+</header>
+
+<main class="workspace">
+  <!-- ======================= 左栏：配置与实时监控 ======================= -->
+  <div>
+    <section class="card">
+      <div class="card-head">
+        <h2>抓取任务</h2>
+        <span class="tag accent" id="presetBadge">标准对话树</span>
+      </div>
+      <div class="card-body">
+        <div id="formNotice" class="notice" hidden></div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="url">帖子链接或推文 ID</label>
+          </div>
+          <div class="url-input-wrap">
+            <input type="text" id="url" autocomplete="off"
+              placeholder="粘贴 https://x.com/user/status/123456… 或裸 ID" />
+            <button type="button" class="url-clear" id="clearUrlBtn" title="清空" hidden>✕</button>
+          </div>
+          <div class="field-hint" id="urlHint">支持 x.com、twitter.com 链接及纯数字推文 ID（按 Enter 立即开始）</div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span class="field-label">一键场景预设</span>
+          </div>
+          <div class="seg" id="presetSeg">
+            <button type="button" data-preset="quick">快速抓主楼</button>
+            <button type="button" data-preset="standard" class="active">标准对话树</button>
+            <button type="button" data-preset="deep">深度全量</button>
+          </div>
+        </div>
+
+        <div class="field" id="depthField">
+          <div class="field-head">
+            <span class="field-label">子楼层深度</span>
+            <span class="tag" id="depthSmartOnlyTag" hidden>仅智能模式生效</span>
+          </div>
+          <div class="chips" id="depthChips">
+            <button type="button" class="chip" data-depth="0">0 仅主楼</button>
+            <button type="button" class="chip" data-depth="1">1 层</button>
+            <button type="button" class="chip active" data-depth="2">2 层</button>
+            <button type="button" class="chip" data-depth="3">3 层</button>
+            <button type="button" class="chip" data-depth="5">5 层</button>
+            <input type="number" class="chip-input" id="maxDepth" min="0" max="50" value="2" title="自定义深度（0~50）" />
+          </div>
+          <div class="field-hint">0 = 只抓直接回复；2 = 递归展开 2 层楼中楼（自动跳过已完整的楼层）</div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span class="field-label">抓取条数上限</span>
+          </div>
+          <div class="chips" id="tweetsChips">
+            <button type="button" class="chip" data-tweets="200">200 条</button>
+            <button type="button" class="chip active" data-tweets="500">500 条</button>
+            <button type="button" class="chip" data-tweets="1000">1000 条</button>
+            <button type="button" class="chip" data-tweets="0">不限</button>
+            <input type="number" class="chip-input" id="maxTweets" min="0" value="500" title="0 表示不限条数" />
+          </div>
+          <div class="field-hint">填 0 表示不限制数量，抓完整个回复树为止</div>
+        </div>
+
+        <div class="field" id="speedField">
+          <div class="field-head">
+            <span class="field-label">抓取速度</span>
+            <span class="tag" id="speedSmartOnlyTag" hidden>仅智能模式生效</span>
+          </div>
+          <div class="seg" id="speedSeg">
+            <button type="button" data-speed="safe">稳健防限流</button>
+            <button type="button" data-speed="balanced" class="active">平衡（推荐）</button>
+            <button type="button" data-speed="fast">快速</button>
+          </div>
+          <div class="field-hint" id="speedHint">约 0.6~1.2 秒/请求，剩余配额偏低时自动降速保护账号</div>
+        </div>
+
+        <div class="toggle-row" id="multiRankingRow">
+          <div class="toggle-copy">
+            <div class="toggle-title">
+              <span>多排序合并</span>
+              <span class="tag" id="rankingSmartOnlyTag" hidden>仅智能模式生效</span>
+            </div>
+            <div class="toggle-desc">合并「热门 + 最新」两种排序，补全被算法折叠的回复</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="multiRanking" checked />
+            <span class="track"><span class="thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <div class="toggle-title">包含折叠 / 疑似垃圾回复</div>
+            <div class="toggle-desc">同时展开 X 判定为低质量或疑似垃圾的折叠评论</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="includeSpam" />
+            <span class="track"><span class="thumb"></span></span>
+          </label>
+        </div>
+
+        <details class="advanced" id="advancedDetails">
+          <summary>
+            <span>高级选项（引擎与浏览器窗口）</span>
+            <span class="chev">▸</span>
+          </summary>
+          <div class="advanced-body">
+            <div class="field" style="margin-top:8px">
+              <div class="field-head">
+                <label class="field-label" for="strategy">抓取引擎</label>
+              </div>
+              <select id="strategy">
+                <option value="smart">智能模式：GraphQL 直连分页 + 智能剪枝下钻（推荐，失败自动回退）</option>
+                <option value="scroll">纯滚动拦截模式：仅模拟页面滚动被动捕获（兼容兜底）</option>
+              </select>
+              <div class="field-hint" id="strategyHint">智能模式会复用首屏并识别终止信号，速度提升约 5~10 倍</div>
+            </div>
+
+            <div class="toggle-row" id="headlessRow">
+              <div class="toggle-copy">
+                <div class="toggle-title">
+                  <span>无头模式（隐藏浏览器窗口）</span>
+                  <span class="tag warn" id="headlessNote">风控偏高</span>
+                </div>
+                <div class="toggle-desc" id="headlessDesc">不弹出可见窗口，但更容易触发 X 自动化检测</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="headless" />
+                <span class="track"><span class="thumb"></span></span>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <button type="button" class="primary full" id="startBtn">开始抓取</button>
+        <button type="button" class="danger full" id="stopBtn" hidden disabled>停止并导出已抓数据</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>运行监控</h2>
+        <span class="tag" id="runStatusTag">待命</span>
+      </div>
+      <div class="card-body">
+        <div class="progress-wrap" id="progressWrap" hidden>
+          <div class="progress-meta">
+            <span id="progressLabel">准备中…</span>
+            <span id="elapsedLabel">00:00</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile"><div class="k">已抓推文</div><div class="v" id="statCount">0</div></div>
+          <div class="stat-tile"><div class="k">深度 / 队列</div><div class="v" id="statDepth">–</div></div>
+          <div class="stat-tile"><div class="k">接口请求</div><div class="v" id="statReqs">0</div></div>
+          <div class="stat-tile"><div class="k">当前引擎</div><div class="v sm" id="statEngine">–</div></div>
+        </div>
+
+        <div id="rateBox" class="notice warn" hidden></div>
+
+        <div class="log-bar">
+          <span>实时日志</span>
+          <button type="button" class="ghost xs" id="clearLogBtn">清空</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= 右栏：结果预览 / Markdown / 历史 ======================= -->
+  <div>
+    <section class="card">
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="tree" role="tab">
+          回复树预览 <span class="tag" id="tabTreeCount" hidden>0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="markdown" role="tab">
+          Markdown 原文 <span class="tag" id="tabMdSize" hidden>–</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="history" role="tab">
+          历史导出 <span class="tag" id="tabHistoryCount">0</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: 回复树 -->
+      <div id="paneTree">
+        <div class="toolbar" id="treeToolbar" hidden>
+          <div class="search-box">
+            <input type="search" id="treeSearch" placeholder="搜索正文或 @作者" />
+          </div>
+          <span class="tag accent" id="searchMatchTag" hidden></span>
+          <button type="button" class="sm" id="expandAllBtn" title="展开所有折叠的子回复">展开全部</button>
+          <button type="button" class="sm" id="collapseRepliesBtn" title="折叠所有楼中楼子回复">仅看主楼</button>
+          <span class="spacer"></span>
+          <button type="button" class="primary sm" id="copyMdBtn" disabled>复制 Markdown</button>
+          <button type="button" class="sm" id="dlMdBtn" disabled title="下载 Markdown 文件">MD</button>
+          <button type="button" class="sm" id="dlJsonBtn" disabled title="下载结构化 JSON 文件">JSON</button>
+        </div>
+
+        <div class="meta-ribbon" id="metaRibbon" hidden></div>
+
+        <div class="canvas-body">
+          <div class="tree" id="tree"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Markdown 原文 -->
+      <div id="paneMarkdown" hidden>
+        <div class="toolbar">
+          <span class="tag" id="mdStatsTag">尚未加载结果</span>
+          <span class="spacer"></span>
+          <button type="button" class="primary sm" id="copyMdBtn2" disabled>复制全部 Markdown</button>
+          <button type="button" class="sm" id="dlMdBtn2" disabled>下载 .md 文件</button>
+        </div>
+        <div class="canvas-body">
+          <pre class="md-pre" id="mdPreview">暂无 Markdown 内容。完成一次抓取或在「历史导出」中选择记录即可查看。</pre>
+        </div>
+      </div>
+
+      <!-- Tab 3: 历史导出与离线重建 -->
+      <div id="paneHistory" hidden>
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="search" id="historySearch" placeholder="按推文 ID 或文件名筛选…" />
+          </div>
+          <span class="spacer"></span>
+          <button type="button" class="sm" id="refreshHistoryBtn">刷新列表</button>
+          <button type="button" class="sm" id="openOutputsBtn2">打开导出目录</button>
+        </div>
+        <div class="canvas-body">
+          <div id="historyList"><div class="empty">正在读取历史记录…</div></div>
+
+          <div class="section-divider" id="capturesDivider" hidden>原始抓取缓存（支持无网离线重新解析）</div>
+          <div id="capturesList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- 工具函数
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  };
+  const safeUrl = (url) => {
+    if (typeof url !== "string") return null;
+    return /^https?:\/\//i.test(url) ? url : null;
+  };
+  const fmtTime = (iso) => {
+    if (!iso) return "–";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const pad = (n) => String(n).padStart(2, "0");
+    return (
+      d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+    );
+  };
+  const fmtBytes = (bytes) => {
+    if (!bytes || bytes < 0) return "0 B";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  };
+  const fmtNum = (n) => {
+    if (!n) return "0";
+    if (n >= 10000) return (n / 10000).toFixed(1) + "万";
+    return String(n);
+  };
+  const fmtDuration = (sec) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  };
+
+  const ENGINE_LABELS = {
+    graphql_bfs: "GraphQL 智能",
+    scroll: "纯滚动拦截",
+    scroll_fallback: "滚动回退",
+    offline_rebuild: "离线重建",
+  };
+  const STOP_LABELS = {
+    exhausted: { text: "已抓全", cls: "ok" },
+    max_tweets: { text: "达条数上限", cls: "accent" },
+    cancelled: { text: "手动停止", cls: "warn" },
+    rate_limited: { text: "触发 429 限流", cls: "warn" },
+    login_expired: { text: "登录态失效", cls: "err" },
+    navigation_failed: { text: "页面打开失败", cls: "err" },
+    rebuilt: { text: "离线重建", cls: "accent" },
+    error: { text: "发生错误", cls: "err" },
+  };
+  const SPEED_HINTS = {
+    safe: "约 1.2~2.2 秒/请求，适合超长热门帖，最大程度降低 429 限流风险",
+    balanced: "约 0.6~1.2 秒/请求，剩余配额偏低时自动降速保护账号",
+    fast: "约 0.25~0.6 秒/请求，适合中小规模帖子，最快 10~30 秒完成",
+  };
+  const PRESETS = {
+    quick: { label: "快速抓主楼", max_depth: 1, max_tweets: 200, multi_ranking: false, speed: "fast" },
+    standard: { label: "标准对话树", max_depth: 2, max_tweets: 500, multi_ranking: true, speed: "balanced" },
+    deep: { label: "深度全量", max_depth: 4, max_tweets: 0, multi_ranking: true, speed: "safe" },
+  };
+
+  // 客户端快速校验 URL 并提取推文 ID
+  function extractTweetIdClient(raw) {
+    const text = (raw || "").trim();
+    if (!text) return { ok: false, empty: true, id: "" };
+    if (/^\d{1,25}$/.test(text)) return { ok: true, empty: false, id: text };
+    const clean = text.split("?")[0].split("#")[0];
+    const m = clean.match(/\/status(?:es)?\/(\d{1,25})/i);
+    if (m) return { ok: true, empty: false, id: m[1] };
+    return { ok: false, empty: false, id: "" };
+  }
+
+  // ---------------------------------------------------------------- 状态
+  const PREFS_KEY = "xrs_prefs_v2";
+  let loginMode = "profile";
+  let currentSpeed = "balanced";
+  let currentOutputs = { json: null, md: null };
+  let currentData = null;
+  let currentMarkdown = "";
+  let cachedHistoryGroups = [];
+  let activeTaskId = null;
+  let activeMaxTweets = 500;
+  let taskStartMs = 0;
+  let elapsedTimer = null;
+  let eventSource = null;
+  let authPollTimer = null;
+  let lastAuthLog = "";
+  let lastAuthError = "";
+  let isAuthLoggedIn = false;
+
+  // ---------------------------------------------------------------- Toast & Notice
+  function toast(text, kind) {
+    const stack = $("toastStack");
+    const item = el("div", "toast" + (kind ? " " + kind : ""), text);
+    stack.appendChild(item);
+    setTimeout(() => {
+      item.style.opacity = "0";
+      item.style.transition = "opacity .2s";
+      setTimeout(() => { if (item.parentNode) item.parentNode.removeChild(item); }, 220);
+    }, 2800);
+  }
+
+  function notice(text, kind) {
+    const box = $("formNotice");
+    if (!text) { box.hidden = true; return; }
+    box.hidden = false;
+    box.className = "notice" + (kind ? " " + kind : "");
+    box.textContent = text;
+  }
+
+  // ---------------------------------------------------------------- 日志
+  const logBox = $("log");
+  function log(message, level) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    const cls = level ? "l-" + level : null;
+    const line = el("div", cls, "[" + stamp + "] " + message);
+    logBox.appendChild(line);
+    while (logBox.childElementCount > 400) logBox.removeChild(logBox.firstChild);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  $("clearLogBtn").addEventListener("click", () => {
+    logBox.textContent = "";
+    log("日志已清空。", "sys");
+  });
+
+  // ---------------------------------------------------------------- 主题
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").textContent = theme === "dark" ? "浅色" : "深色";
+    savePrefs();
+  }
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") || "light";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  // ---------------------------------------------------------------- 本地偏好持久化
+  function savePrefs() {
+    try {
+      const data = {
+        theme: document.documentElement.getAttribute("data-theme") || "light",
+        loginMode,
+        cdpUrl: $("cdpUrl").value.trim(),
+        strategy: $("strategy").value,
+        maxDepth: $("maxDepth").value,
+        maxTweets: $("maxTweets").value,
+        speed: currentSpeed,
+        multiRanking: $("multiRanking").checked,
+        includeSpam: $("includeSpam").checked,
+        headless: $("headless").checked,
+      };
+      localStorage.setItem(PREFS_KEY, JSON.stringify(data));
+    } catch (_err) { /* ignore storage errors */ }
+  }
+
+  function loadPrefs() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (_err) { saved = null; }
+
+    if (saved && saved.theme) {
+      document.documentElement.setAttribute("data-theme", saved.theme);
+      $("themeBtn").textContent = saved.theme === "dark" ? "浅色" : "深色";
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.documentElement.setAttribute("data-theme", "dark");
+      $("themeBtn").textContent = "浅色";
+    }
+    if (!saved) return;
+    if (saved.loginMode === "cdp" || saved.loginMode === "profile") setLoginMode(saved.loginMode, false);
+    if (saved.cdpUrl) $("cdpUrl").value = saved.cdpUrl;
+    if (saved.strategy === "smart" || saved.strategy === "scroll") $("strategy").value = saved.strategy;
+    if (saved.maxDepth !== undefined) $("maxDepth").value = saved.maxDepth;
+    if (saved.maxTweets !== undefined) $("maxTweets").value = saved.maxTweets;
+    if (saved.speed && SPEED_HINTS[saved.speed]) setSpeed(saved.speed, false);
+    if (typeof saved.multiRanking === "boolean") $("multiRanking").checked = saved.multiRanking;
+    if (typeof saved.includeSpam === "boolean") $("includeSpam").checked = saved.includeSpam;
+    if (typeof saved.headless === "boolean") $("headless").checked = saved.headless;
+  }
+
+  // ---------------------------------------------------------------- 条件联动与自明状态
+  function syncFormDependencies() {
+    const isScroll = $("strategy").value === "scroll";
+    const isCdp = loginMode === "cdp";
+
+    $("depthField").classList.toggle("field-disabled", isScroll);
+    $("depthSmartOnlyTag").hidden = !isScroll;
+    $("speedField").classList.toggle("field-disabled", isScroll);
+    $("speedSmartOnlyTag").hidden = !isScroll;
+    $("multiRankingRow").classList.toggle("field-disabled", isScroll);
+    $("rankingSmartOnlyTag").hidden = !isScroll;
+    $("strategyHint").textContent = isScroll
+      ? "纯滚动模式只抓取主帖可见回复流，不使用子楼层深度与多排序合并"
+      : "智能模式会复用首屏并识别终止信号，速度提升约 5~10 倍";
+
+    $("headless").disabled = isCdp;
+    $("headlessRow").classList.toggle("field-disabled", isCdp);
+    $("headlessNote").textContent = isCdp ? "CDP 不适用" : "风控偏高";
+    $("headlessDesc").textContent = isCdp
+      ? "CDP 接管模式直接使用你现有的 Chrome 窗口"
+      : "不弹出可见窗口，但更容易触发 X 自动化检测";
+
+    syncDepthChips();
+    syncTweetsChips();
+    syncPresetHighlight();
+  }
+
+  function syncDepthChips() {
+    const val = String($("maxDepth").value);
+    $("depthChips").querySelectorAll(".chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.depth === val);
+    });
+  }
+
+  function syncTweetsChips() {
+    const val = String($("maxTweets").value);
+    $("tweetsChips").querySelectorAll(".chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tweets === val);
+    });
+  }
+
+  function syncPresetHighlight() {
+    const d = parseInt($("maxDepth").value || "0", 10);
+    const m = parseInt($("maxTweets").value || "0", 10);
+    const r = $("multiRanking").checked;
+    let matched = "";
+    Object.keys(PRESETS).forEach((key) => {
+      const p = PRESETS[key];
+      if (p.max_depth === d && p.max_tweets === m && p.multi_ranking === r && p.speed === currentSpeed) {
+        matched = key;
+      }
+    });
+    $("presetSeg").querySelectorAll("button").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === matched);
+    });
+    $("presetBadge").textContent = matched ? PRESETS[matched].label : "自定义配置";
+  }
+
+  function setSpeed(speed, persist) {
+    if (!SPEED_HINTS[speed]) return;
+    currentSpeed = speed;
+    $("speedSeg").querySelectorAll("button").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.speed === speed);
+    });
+    $("speedHint").textContent = SPEED_HINTS[speed];
+    syncPresetHighlight();
+    if (persist !== false) savePrefs();
+  }
+
+  function applyPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    $("strategy").value = "smart";
+    $("maxDepth").value = String(p.max_depth);
+    $("maxTweets").value = String(p.max_tweets);
+    $("multiRanking").checked = p.multi_ranking;
+    setSpeed(p.speed, false);
+    syncFormDependencies();
+    savePrefs();
+  }
+
+  $("presetSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-preset]");
+    if (btn) applyPreset(btn.dataset.preset);
+  });
+  $("speedSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-speed]");
+    if (btn) setSpeed(btn.dataset.speed);
+  });
+  $("depthChips").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-depth]");
+    if (!btn) return;
+    $("maxDepth").value = btn.dataset.depth;
+    syncDepthChips();
+    syncPresetHighlight();
+    savePrefs();
+  });
+  $("tweetsChips").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-tweets]");
+    if (!btn) return;
+    $("maxTweets").value = btn.dataset.tweets;
+    syncTweetsChips();
+    syncPresetHighlight();
+    savePrefs();
+  });
+
+  ["maxDepth", "maxTweets", "multiRanking", "includeSpam", "strategy", "headless", "cdpUrl"].forEach((id) => {
+    $(id).addEventListener("change", () => { syncFormDependencies(); savePrefs(); });
+    if (id === "maxDepth" || id === "maxTweets") {
+      $(id).addEventListener("input", () => { syncDepthChips(); syncTweetsChips(); syncPresetHighlight(); });
+    }
+  });
+
+  // URL 实时校验
+  function updateUrlHint() {
+    const raw = $("url").value;
+    $("clearUrlBtn").hidden = !raw;
+    const hint = $("urlHint");
+    const parsed = extractTweetIdClient(raw);
+    if (parsed.empty) {
+      hint.className = "field-hint";
+      hint.textContent = "支持 x.com、twitter.com 链接及纯数字推文 ID（按 Enter 立即开始）";
+    } else if (parsed.ok) {
+      hint.className = "field-hint ok";
+      hint.textContent = "✓ 已识别推文 ID：" + parsed.id;
+    } else {
+      hint.className = "field-hint err";
+      hint.textContent = "未识别到有效的推文链接，请检查是否包含 /status/数字ID";
+    }
+  }
+  $("url").addEventListener("input", updateUrlHint);
+  $("url").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !$("startBtn").disabled && !$("startBtn").hidden) {
+      $("startBtn").click();
+    }
+  });
+  $("clearUrlBtn").addEventListener("click", () => {
+    $("url").value = "";
+    updateUrlHint();
+    $("url").focus();
+  });
+
+  // ---------------------------------------------------------------- 账号弹窗与登录态
+  function setLoginMode(mode, persist) {
+    loginMode = mode === "cdp" ? "cdp" : "profile";
+    $("loginModeSeg").querySelectorAll("button").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === loginMode);
+    });
+    $("profilePane").hidden = loginMode === "cdp";
+    $("cdpPane").hidden = loginMode !== "cdp";
+    syncFormDependencies();
+    updateAccountPillDisplay();
+    if (persist !== false) savePrefs();
+  }
+
+  $("loginModeSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-mode]");
+    if (btn) setLoginMode(btn.dataset.mode);
+  });
+
+  function togglePopover(forceOpen) {
+    const pop = $("accountPopover");
+    const open = forceOpen !== undefined ? forceOpen : pop.hidden;
+    pop.hidden = !open;
+    $("accountBtn").setAttribute("aria-expanded", String(open));
+  }
+  $("accountBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePopover();
+  });
+  $("closePopoverBtn").addEventListener("click", () => togglePopover(false));
+  document.addEventListener("click", (e) => {
+    const pop = $("accountPopover");
+    if (!pop.hidden && !pop.contains(e.target) && !$("accountBtn").contains(e.target)) {
+      togglePopover(false);
+    }
+  });
+
+  let lastAuthData = null;
+  function updateAccountPillDisplay() {
+    const pill = $("accountBtn");
+    const txt = $("authText");
+    if (loginMode === "cdp") {
+      pill.className = "account-pill cdp";
+      txt.textContent = "CDP 接管模式";
+      return;
+    }
+    const data = lastAuthData;
+    if (!data) {
+      pill.className = "account-pill";
+      txt.textContent = "检查登录态…";
+      return;
+    }
+    if (data.logged_in) {
+      pill.className = "account-pill ok";
+      txt.textContent = "已登录";
+    } else if (data.last_error) {
+      pill.className = "account-pill bad";
+      txt.textContent = "登录窗口异常";
+    } else if (data.profile_exists) {
+      pill.className = "account-pill warn";
+      txt.textContent = "未登录 · 点击登录";
+    } else {
+      pill.className = "account-pill bad";
+      txt.textContent = "未登录 · 点击登录";
+    }
+  }
+
+  async function refreshAuth() {
+    try {
+      const res = await fetch("/api/auth/status");
+      const data = await res.json();
+      lastAuthData = data;
+      isAuthLoggedIn = Boolean(data.logged_in);
+      updateAccountPillDisplay();
+
+      const detail = $("authDetailBox");
+      detail.textContent = "";
+      const stLine = data.logged_in
+        ? ("状态：已登录（保存于 " + fmtTime(data.saved_at) + "）")
+        : (data.profile_exists ? "状态：本地 Profile 存在，但尚未完成 X.com 登录" : "状态：尚未登录，点击下方按钮弹出登录窗口");
+      detail.appendChild(el("div", null, stLine));
+      if (data.browser && data.browser.message) {
+        detail.appendChild(el("div", null, "内核：" + data.browser.message));
+      }
+      detail.appendChild(el("div", null, "代理：" + (data.proxy || "跟随系统代理")));
+
+      $("loginBtn").textContent = data.logged_in ? "打开登录窗口" : "立即登录 X 账号";
+      $("reloginBtn").hidden = !data.logged_in;
+
+      if (data.last_log && data.last_log !== lastAuthLog) {
+        lastAuthLog = data.last_log;
+        log("登录：" + data.last_log, "sys");
+      }
+      if (data.last_error && data.last_error !== lastAuthError) {
+        lastAuthError = data.last_error;
+        log("登录失败：" + data.last_error, "error");
+        notice(data.last_error, "err");
+      }
+      if (!data.last_error) lastAuthError = "";
+      return data;
+    } catch (_err) {
+      $("authText").textContent = "连接服务失败";
+      return null;
+    }
+  }
+
+  async function triggerLoginWindow(force) {
+    const btn = force ? $("reloginBtn") : $("loginBtn");
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "启动浏览器…";
+    log(force ? "正在清除旧 Cookie 并打开登录窗口…" : "正在启动登录窗口（首次可能需要几秒）…", "sys");
+    try {
+      const url = force ? "/api/auth/login?force=true" : "/api/auth/login";
+      const res = await fetch(url, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data.detail || ("HTTP " + res.status);
+        notice(detail, "err");
+        log(detail, "error");
+        await refreshAuth();
+        return;
+      }
+      toast(data.message || "登录窗口已启动，请在浏览器中完成登录", "ok");
+      log("登录窗口已打开，请在弹出的浏览器中登录 X.com。", "sys");
+      togglePopover(false);
+      pollAuth();
+    } catch (err) {
+      notice("启动登录窗口失败：" + err, "err");
+      log("启动登录窗口失败：" + err, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+
+  $("loginBtn").addEventListener("click", () => triggerLoginWindow(false));
+  $("reloginBtn").addEventListener("click", () => triggerLoginWindow(true));
+  $("refreshAuthBtn").addEventListener("click", async () => {
+    await refreshAuth();
+    toast("已刷新登录状态");
+  });
+
+  function pollAuth() {
+    if (authPollTimer) { clearInterval(authPollTimer); authPollTimer = null; }
+    let tries = 0;
+    authPollTimer = setInterval(async () => {
+      const data = await refreshAuth();
+      tries += 1;
+      if (data && (data.logged_in || !data.login_window_open)) {
+        clearInterval(authPollTimer);
+        authPollTimer = null;
+        if (data.logged_in) toast("登录成功，已保存本地登录态", "ok");
+        return;
+      }
+      if (tries >= 240) {
+        clearInterval(authPollTimer);
+        authPollTimer = null;
+      }
+    }, 2500);
+  }
+
+  $("testCdpBtn").addEventListener("click", async () => {
+    const cdp = $("cdpUrl").value.trim();
+    const box = $("cdpStatusNotice");
+    if (!cdp) {
+      box.hidden = false;
+      box.className = "notice warn";
+      box.textContent = "请先填写 CDP 地址，例如 http://127.0.0.1:9222";
+      return;
+    }
+    $("testCdpBtn").disabled = true;
+    $("testCdpBtn").textContent = "测试中…";
+    try {
+      const res = await fetch("/api/auth/test-cdp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cdp_url: cdp }),
+      });
+      const data = await res.json().catch(() => ({}));
+      box.hidden = false;
+      if (!res.ok) {
+        box.className = "notice err";
+        box.textContent = data.detail || "连接失败";
+      } else {
+        box.className = "notice " + (data.logged_in ? "ok" : "warn");
+        box.textContent = data.message || "连接成功";
+      }
+    } catch (err) {
+      box.hidden = false;
+      box.className = "notice err";
+      box.textContent = "请求异常：" + err;
+    } finally {
+      $("testCdpBtn").disabled = false;
+      $("testCdpBtn").textContent = "测试 CDP 连接";
+    }
+  });
+
+  $("copyCdpCmdBtn").addEventListener("click", async () => {
+    await copyText("chrome.exe --remote-debugging-port=9222");
+    toast("已复制 Chrome 调试启动命令", "ok");
+  });
+
+  // ---------------------------------------------------------------- 打开导出目录
+  async function openOutputsDir() {
+    try {
+      const res = await fetch("/api/open-outputs", { method: "POST" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        toast(d.detail || "打开目录失败", "err");
+        return;
+      }
+      toast("已打开导出目录", "ok");
+    } catch (err) {
+      toast("打开目录失败：" + err, "err");
+    }
+  }
+  $("openOutputsBtn").addEventListener("click", openOutputsDir);
+  $("openOutputsBtn2").addEventListener("click", openOutputsDir);
+
+  // ---------------------------------------------------------------- 安全关闭服务
+  let shutdownResetTimer = null;
+  $("shutdownBtn").addEventListener("click", async () => {
+    const btn = $("shutdownBtn");
+    const armed = btn.dataset.armed;
+    if (!armed) {
+      btn.dataset.armed = "1";
+      btn.className = "sm danger";
+      btn.style.color = "";
+      btn.textContent = "确认关闭？";
+      if (shutdownResetTimer) clearTimeout(shutdownResetTimer);
+      shutdownResetTimer = setTimeout(() => {
+        if (btn.dataset.armed) {
+          btn.dataset.armed = "";
+          btn.className = "sm ghost";
+          btn.style.color = "var(--err)";
+          btn.textContent = "关闭服务";
+        }
+      }, 4000);
+      return;
+    }
+
+    const force = armed === "force";
+    btn.disabled = true;
+    btn.textContent = "正在关闭…";
+    try {
+      const url = force ? "/api/shutdown?force=true" : "/api/shutdown";
+      const res = await fetch(url, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        btn.disabled = false;
+        btn.dataset.armed = "force";
+        btn.className = "sm danger";
+        btn.textContent = "仍要强制关闭";
+        notice(data.detail || "当前有任务在运行，建议先停止导出；再次点击可强制关闭。", "warn");
+        toast("有任务正在运行，请先停止或再次点击强制关闭", "err");
+        return;
+      }
+      if (!res.ok) {
+        btn.disabled = false;
+        btn.dataset.armed = "";
+        btn.className = "sm ghost";
+        btn.style.color = "var(--err)";
+        btn.textContent = "关闭服务";
+        toast(data.detail || "关闭服务失败", "err");
+        return;
+      }
+      if (eventSource) { eventSource.close(); eventSource = null; }
+      if (authPollTimer) { clearInterval(authPollTimer); authPollTimer = null; }
+      setRunningUI(false, "已关闭", "warn");
+      $("startBtn").disabled = true;
+      btn.textContent = "服务已关闭";
+      notice("X Reply Scraper 后台服务已安全关闭，现在可以直接关闭此浏览器标签页。如需再次使用，双击启动器即可。", "ok");
+      log("后台服务已安全关闭。", "sys");
+      toast("服务已安全关闭，可关闭当前标签页", "ok");
+    } catch (_err) {
+      btn.textContent = "服务已关闭";
+      notice("本地服务已停止响应，可直接关闭此标签页。", "ok");
+    }
+  });
+
+  // ---------------------------------------------------------------- 抓取任务控制
+  function setRunningUI(running, statusLabel, statusCls) {
+    $("startBtn").hidden = running;
+    $("startBtn").disabled = running;
+    $("stopBtn").hidden = !running;
+    $("stopBtn").disabled = !running;
+    $("progressWrap").hidden = !running;
+
+    const tag = $("runStatusTag");
+    tag.textContent = statusLabel || (running ? "抓取中" : "待命");
+    tag.className = "tag" + (statusCls ? " " + statusCls : (running ? " accent" : ""));
+
+    if (running) {
+      if (!taskStartMs) taskStartMs = Date.now();
+      if (!elapsedTimer) {
+        elapsedTimer = setInterval(() => {
+          $("elapsedLabel").textContent = fmtDuration((Date.now() - taskStartMs) / 1000);
+        }, 500);
+      }
+    } else {
+      if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+      taskStartMs = 0;
+    }
+  }
+
+  function updateProgressBar(captured) {
+    const fill = $("progressFill");
+    const lbl = $("progressLabel");
+    if (activeMaxTweets > 0) {
+      const pct = Math.min(100, Math.round((captured / activeMaxTweets) * 100));
+      fill.classList.remove("indeterminate");
+      fill.style.width = pct + "%";
+      lbl.textContent = "已抓取 " + captured + " / " + activeMaxTweets + " 条（" + pct + "%）";
+    } else {
+      fill.classList.add("indeterminate");
+      lbl.textContent = "已抓取 " + captured + " 条（不限上限）";
+    }
+  }
+
+  function collectConfig() {
+    const rawDepth = parseInt($("maxDepth").value, 10);
+    const rawMax = parseInt($("maxTweets").value, 10);
+    return {
+      url: $("url").value.trim(),
+      strategy: $("strategy").value,
+      max_depth: isNaN(rawDepth) ? 2 : Math.max(0, Math.min(50, rawDepth)),
+      max_tweets: isNaN(rawMax) ? 0 : Math.max(0, rawMax),
+      multi_ranking: $("multiRanking").checked,
+      include_spam: $("includeSpam").checked,
+      headless: loginMode === "cdp" ? false : $("headless").checked,
+      speed: currentSpeed,
+      cdp_url: loginMode === "cdp" ? $("cdpUrl").value.trim() : "",
+    };
+  }
+
+  $("startBtn").addEventListener("click", async () => {
+    notice("");
+    const cfg = collectConfig();
+    const parsed = extractTweetIdClient(cfg.url);
+    if (!parsed.ok) {
+      notice("请先粘贴有效的 X / Twitter 帖子链接或纯数字推文 ID", "warn");
+      $("url").focus();
+      return;
+    }
+    if (loginMode === "cdp" && !cfg.cdp_url) {
+      notice("当前处于 CDP 接管模式，请点击右上角填写 CDP 地址（或切回独立 Profile）", "warn");
+      togglePopover(true);
+      return;
+    }
+    if (loginMode === "profile" && !isAuthLoggedIn) {
+      log("提示：本地 Profile 尚未标记登录态，如抓不到评论请先点击右上角登录。", "warn");
+    }
+
+    activeMaxTweets = cfg.max_tweets;
+    taskStartMs = Date.now();
+    $("statCount").textContent = "0";
+    $("statDepth").textContent = "0 / 0";
+    $("statReqs").textContent = "0";
+    $("statEngine").textContent = cfg.strategy === "smart" ? "GraphQL 智能" : "纯滚动拦截";
+    $("rateBox").hidden = true;
+    setRunningUI(true, "启动中…", "accent");
+    updateProgressBar(0);
+    log("提交抓取任务（推文 #" + parsed.id + "）…", "sys");
+
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        notice(data.detail || "已有抓取任务在运行，请先停止。", "warn");
+        setRunningUI(false, "冲突", "warn");
+        return;
+      }
+      if (!res.ok) {
+        const msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || res.status);
+        notice("创建任务失败：" + msg, "err");
+        setRunningUI(false, "失败", "err");
+        return;
+      }
+      activeTaskId = data.task_id;
+      $("stopBtn").dataset.taskId = data.task_id;
+      log("任务已启动：" + data.task_id, "sys");
+      connectEvents(data.task_id);
+    } catch (err) {
+      notice("创建任务失败：" + err, "err");
+      setRunningUI(false, "失败", "err");
+    }
+  });
+
+  $("stopBtn").addEventListener("click", async () => {
+    const taskId = $("stopBtn").dataset.taskId || activeTaskId;
+    if (!taskId) return;
+    $("stopBtn").disabled = true;
+    $("runStatusTag").textContent = "正在停止…";
+    $("runStatusTag").className = "tag warn";
+    log("正在优雅停止并导出已抓取数据…", "sys");
+    try {
+      await fetch("/api/tasks/" + encodeURIComponent(taskId) + "/stop", { method: "POST" });
+    } catch (err) {
+      log("停止请求失败：" + err, "error");
+    }
+  });
+
+  function connectEvents(taskId) {
+    if (eventSource) { eventSource.close(); eventSource = null; }
+    activeTaskId = taskId;
+    $("stopBtn").dataset.taskId = taskId;
+    const source = new EventSource("/api/tasks/" + encodeURIComponent(taskId) + "/events");
+    eventSource = source;
+
+    source.onmessage = async (evt) => {
+      let payload;
+      try { payload = JSON.parse(evt.data); } catch (_err) { return; }
+      await handleEvent(payload);
+    };
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) {
+        log("事件流已断开。", "warn");
+        setRunningUI(false, "已断开", "warn");
+        if (eventSource === source) eventSource = null;
+      } else {
+        log("连接暂时中断，正在自动重连…", "warn");
+      }
+    };
+  }
+
+  async function handleEvent(evt) {
+    const type = evt.type;
+    if (type === "log") {
+      log(evt.message, evt.level);
+    } else if (type === "progress") {
+      const count = evt.captured_count ?? 0;
+      $("statCount").textContent = String(count);
+      $("statDepth").textContent = "L" + (evt.depth ?? 0) + " / 队" + (evt.queue_size ?? 0);
+      if (evt.requests_made !== undefined) $("statReqs").textContent = String(evt.requests_made);
+      if (evt.engine_used) $("statEngine").textContent = ENGINE_LABELS[evt.engine_used] || evt.engine_used;
+      $("rateBox").hidden = true;
+      $("runStatusTag").textContent = "抓取中";
+      $("runStatusTag").className = "tag accent";
+      updateProgressBar(count);
+    } else if (type === "status") {
+      if (evt.message) log(evt.message, "sys");
+      if (evt.captured_count !== undefined) {
+        $("statCount").textContent = String(evt.captured_count);
+        updateProgressBar(evt.captured_count);
+      }
+      if (evt.requests_made !== undefined) $("statReqs").textContent = String(evt.requests_made);
+      if (evt.engine_used) $("statEngine").textContent = ENGINE_LABELS[evt.engine_used] || evt.engine_used;
+    } else if (type === "rate_limit") {
+      const box = $("rateBox");
+      box.hidden = false;
+      box.textContent = "命中 X 接口 429 限流，自动倒计时等待中：剩余 " + Math.ceil(evt.remaining || 0) + " 秒（可随时点上方停止并导出已抓数据）";
+      $("runStatusTag").textContent = "限流等待";
+      $("runStatusTag").className = "tag warn";
+    } else if (type === "done") {
+      $("rateBox").hidden = true;
+      if (evt.requests_made !== undefined) $("statReqs").textContent = String(evt.requests_made);
+      if (evt.captured_count !== undefined) $("statCount").textContent = String(evt.captured_count);
+      if (evt.engine_used) $("statEngine").textContent = ENGINE_LABELS[evt.engine_used] || evt.engine_used;
+
+      const statusMap = {
+        completed: ["已完成", "ok"],
+        stopped: ["已停止", "warn"],
+        failed: ["失败", "err"],
+      };
+      const pair = statusMap[evt.status] || ["已结束", ""];
+      setRunningUI(false, pair[0], pair[1]);
+
+      if (evt.output_json) {
+        currentOutputs = { json: evt.output_json, md: evt.output_md || evt.output_json.replace(/\.json$/, ".md") };
+        await loadPreview(evt.output_json);
+        switchTab("tree");
+        refreshHistory();
+      }
+      if (evt.status === "completed") {
+        log("抓取完成：共 " + (evt.captured_count ?? 0) + " 条推文，已自动保存 JSON 与 Markdown。", "ok");
+        toast("抓取完成！共捕获 " + (evt.captured_count ?? 0) + " 条推文", "ok");
+        notice("");
+      } else if (evt.status === "stopped") {
+        const msg = evt.message || ("已停止，导出 " + (evt.captured_count ?? 0) + " 条数据");
+        log(msg, "warn");
+        toast(msg);
+        notice("");
+      } else {
+        const msg = evt.error || evt.message || evt.status;
+        notice("任务失败：" + msg, "err");
+        log("任务失败：" + msg, "error");
+      }
+      if (eventSource) { eventSource.close(); eventSource = null; }
+      activeTaskId = null;
+    }
+  }
+
+  // ---------------------------------------------------------------- 右侧 Tabs
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === name);
+    });
+    $("paneTree").hidden = name !== "tree";
+    $("paneMarkdown").hidden = name !== "markdown";
+    $("paneHistory").hidden = name !== "history";
+    if (name === "history") {
+      refreshHistory();
+      refreshCaptures();
+    }
+  }
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // ---------------------------------------------------------------- 剪贴板
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+
+  // ---------------------------------------------------------------- 回复树渲染
+  function countDescendants(tweet) {
+    let total = 0;
+    (tweet.replies || []).forEach((c) => {
+      total += 1 + countDescendants(c);
+    });
+    return total;
+  }
+
+  function renderWelcome() {
+    const box = $("tree");
+    box.textContent = "";
+    const wrap = el("div", "welcome");
+    wrap.appendChild(el("h3", null, "开始抓取你的第一棵回复树"));
+    wrap.appendChild(el("p", null, "自动还原 X 帖子的楼中楼父子层级，生成可直接喂给大模型的 Markdown 与结构化 JSON。"));
+
+    const grid = el("div", "steps-grid");
+    const steps = [
+      ["1", "登录 X 账号", "点击右上角账号胶囊打开登录窗口，登录后自动持久保存。"],
+      ["2", "粘贴帖子链接", "在左侧粘贴任意推文链接或 ID，按需选择预设深度与速度。"],
+      ["3", "预览与一键复制", "实时展示回复树结构，完成后一键复制 Markdown 或下载文件。"],
+    ];
+    steps.forEach(([num, title, desc]) => {
+      const sb = el("div", "step-box");
+      sb.appendChild(el("div", "step-num", num));
+      sb.appendChild(el("div", "st", title));
+      sb.appendChild(el("div", "sd", desc));
+      grid.appendChild(sb);
+    });
+    wrap.appendChild(grid);
+
+    if (cachedHistoryGroups.length) {
+      const latest = cachedHistoryGroups[0];
+      if (latest.json) {
+        const quickBtn = el("button", "sm", "预览最近一次导出（#" + latest.stem + "）");
+        quickBtn.type = "button";
+        quickBtn.addEventListener("click", () => {
+          currentOutputs = { json: latest.json.filename, md: latest.md ? latest.md.filename : latest.json.filename.replace(/\.json$/, ".md") };
+          loadPreview(latest.json.filename);
+        });
+        wrap.appendChild(quickBtn);
+      }
+    }
+    box.appendChild(wrap);
+  }
+
+  function renderTweet(tweet, depth, isRoot, rootScreenName, searchQuery) {
+    const wrap = el("div", "tweet" + (isRoot ? " root" : ""));
+    const authorName = (tweet.author && tweet.author.name) || "未知作者";
+    const handle = (tweet.author && tweet.author.screen_name) || "";
+    const descCount = countDescendants(tweet);
+
+    const hay = ((tweet.text || "") + " " + authorName + " @" + handle).toLowerCase();
+    const isMatch = Boolean(searchQuery) && hay.indexOf(searchQuery) !== -1;
+    if (isMatch) wrap.classList.add("match-highlight");
+
+    const head = el("div", "tweet-head");
+
+    const toggleBtn = el("button", "tweet-toggle");
+    toggleBtn.type = "button";
+    toggleBtn.title = "展开 / 折叠";
+    toggleBtn.appendChild(el("span", "caret", "▾"));
+    head.appendChild(toggleBtn);
+
+    const initials = (authorName || handle || "?").trim().charAt(0).toUpperCase();
+    head.appendChild(el("span", "avatar-badge", initials));
+    head.appendChild(el("span", "who", authorName));
+    if (handle) head.appendChild(el("span", "handle", "@" + handle));
+    if (isRoot) {
+      head.appendChild(el("span", "tag accent", "主帖"));
+    } else if (rootScreenName && handle && handle.toLowerCase() === rootScreenName.toLowerCase()) {
+      head.appendChild(el("span", "tag accent", "楼主"));
+    }
+    if (tweet.created_at_iso) head.appendChild(el("span", "t-time", fmtTime(tweet.created_at_iso)));
+
+    const collapsedHint = el("span", "collapsed-hint", descCount ? ("已折叠（含 " + descCount + " 条回复）") : "已折叠");
+    collapsedHint.hidden = true;
+    head.appendChild(collapsedHint);
+
+    const actions = el("span", "tweet-actions");
+    const copyOneBtn = el("button", "ghost xs", "复制");
+    copyOneBtn.type = "button";
+    copyOneBtn.addEventListener("click", async () => {
+      await copyText((handle ? "@" + handle + ": " : "") + (tweet.text || ""));
+      toast("已复制该条推文");
+    });
+    actions.appendChild(copyOneBtn);
+
+    const tweetUrl = safeUrl(tweet.url);
+    if (tweetUrl) {
+      const link = el("a", null, "原帖 ↗");
+      link.href = tweetUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.fontSize = "12px";
+      link.style.padding = "2px 6px";
+      actions.appendChild(link);
+    }
+    head.appendChild(actions);
+    wrap.appendChild(head);
+
+    const body = el("div", "tweet-body");
+    if (tweet.text) body.appendChild(el("div", "tweet-text", tweet.text));
+
+    if (tweet.media && tweet.media.length) {
+      const mediaBox = el("div", "tweet-media");
+      tweet.media.forEach((media, index) => {
+        const url = safeUrl(media.url);
+        const label = media.type === "photo" ? "图片" : (media.type === "video" ? "视频" : "动图");
+        const pill = el("span", "media-pill");
+        if (url) {
+          const link = el("a", null, label + " " + (index + 1));
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          pill.appendChild(link);
+        } else {
+          pill.appendChild(el("span", null, label + "（链接无效）"));
+        }
+        const thumb = safeUrl(media.thumbnail_url);
+        if (thumb) {
+          const tlink = el("a", null, "· 缩略图");
+          tlink.href = thumb;
+          tlink.target = "_blank";
+          tlink.rel = "noopener noreferrer";
+          pill.appendChild(tlink);
+        }
+        mediaBox.appendChild(pill);
+      });
+      body.appendChild(mediaBox);
+    }
+
+    if (tweet.quoted_tweet) {
+      const q = tweet.quoted_tweet;
+      const qbox = el("div", "tweet-quote");
+      const qhead = el("div", "tweet-quote-head",
+        "引用 " + (q.author_name ? q.author_name + " " : "") + "@" + (q.author_screen_name || "unknown") +
+        (q.created_at_iso ? " · " + fmtTime(q.created_at_iso) : ""));
+      qbox.appendChild(qhead);
+      if (q.text) qbox.appendChild(el("div", "tweet-text", q.text));
+      const qurl = safeUrl(q.url);
+      if (qurl) {
+        const link = el("a", null, "查看引用推文 ↗");
+        link.href = qurl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        qbox.appendChild(link);
+      }
+      body.appendChild(qbox);
+    }
+
+    if (tweet.metrics) {
+      const m = tweet.metrics;
+      if (isRoot || m.reply_count || m.like_count || m.retweet_count || m.view_count) {
+        const mrow = el("div", "tweet-metrics");
+        if (m.reply_count) mrow.appendChild(el("span", null, "回复 " + fmtNum(m.reply_count)));
+        if (m.retweet_count) mrow.appendChild(el("span", null, "转发 " + fmtNum(m.retweet_count)));
+        if (m.like_count) mrow.appendChild(el("span", null, "喜欢 " + fmtNum(m.like_count)));
+        if (m.view_count) mrow.appendChild(el("span", null, "浏览 " + fmtNum(m.view_count)));
+        if (mrow.childElementCount) body.appendChild(mrow);
+      }
+    }
+
+    const replies = tweet.replies || [];
+    if (replies.length) {
+      const kids = el("div", "tweet-children");
+      replies.forEach((child) => {
+        kids.appendChild(renderTweet(child, depth + 1, false, rootScreenName, searchQuery));
+      });
+      body.appendChild(kids);
+    }
+
+    wrap.appendChild(body);
+
+    const doToggle = () => {
+      const collapsed = wrap.classList.toggle("collapsed");
+      collapsedHint.hidden = !collapsed;
+    };
+    toggleBtn.addEventListener("click", doToggle);
+    collapsedHint.addEventListener("click", doToggle);
+
+    return wrap;
+  }
+
+  function filterTweetTree(tweet, q) {
+    if (!q) return { node: tweet, matches: 0 };
+    const authorName = (tweet.author && tweet.author.name) || "";
+    const handle = (tweet.author && tweet.author.screen_name) || "";
+    const selfHit = ((tweet.text || "") + " " + authorName + " @" + handle).toLowerCase().indexOf(q) !== -1;
+    const keptReplies = [];
+    let childMatches = 0;
+    (tweet.replies || []).forEach((child) => {
+      const res = filterTweetTree(child, q);
+      if (res.node) {
+        keptReplies.push(res.node);
+        childMatches += res.matches;
+      }
+    });
+    if (selfHit || keptReplies.length) {
+      return {
+        node: Object.assign({}, tweet, { replies: keptReplies }),
+        matches: (selfHit ? 1 : 0) + childMatches,
+      };
+    }
+    return { node: null, matches: 0 };
+  }
+
+  function renderTree(data) {
+    const box = $("tree");
+    box.textContent = "";
+    if (!data) {
+      $("treeToolbar").hidden = true;
+      $("metaRibbon").hidden = true;
+      $("tabTreeCount").hidden = true;
+      renderWelcome();
+      return;
+    }
+
+    $("treeToolbar").hidden = false;
+    $("metaRibbon").hidden = false;
+    const meta = data.meta || {};
+    const total = meta.total_tweets ?? 0;
+    $("tabTreeCount").hidden = false;
+    $("tabTreeCount").textContent = String(total);
+
+    // 摘要条
+    const ribbon = $("metaRibbon");
+    ribbon.textContent = "";
+    const stopInfo = STOP_LABELS[meta.stop_reason] || { text: meta.stop_reason || "未知", cls: "" };
+    ribbon.appendChild(el("span", "tag " + stopInfo.cls, stopInfo.text));
+
+    const addKv = (k, v) => {
+      const p = el("span", "kv-pill");
+      p.appendChild(el("span", null, k));
+      p.appendChild(el("strong", null, String(v)));
+      ribbon.appendChild(p);
+    };
+    addKv("推文", total);
+    addKv("回复", meta.reply_count_captured ?? 0);
+    if (meta.ancestor_count) addKv("上文", meta.ancestor_count);
+    if (meta.orphan_count) addKv("孤儿", meta.orphan_count);
+    if (meta.unavailable_count) addKv("不可用", meta.unavailable_count);
+    addKv("引擎", ENGINE_LABELS[meta.engine_used] || meta.engine_used || "–");
+    if (meta.scraped_at) addKv("时间", fmtTime(meta.scraped_at));
+
+    const srcUrl = safeUrl(meta.source_url || (data.root && data.root.url));
+    if (srcUrl) {
+      const link = el("a", null, "查看原帖 ↗");
+      link.href = srcUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.marginLeft = "auto";
+      link.style.fontWeight = "600";
+      ribbon.appendChild(link);
+    }
+
+    const q = ($("treeSearch").value || "").trim().toLowerCase();
+    const rootScreenName = (data.root && data.root.author && data.root.author.screen_name) || "";
+    let matchTotal = 0;
+
+    // 上文
+    const ancestors = data.ancestors || [];
+    const filteredAncestors = q
+      ? ancestors.map((a) => filterTweetTree(a, q)).filter((r) => r.node)
+      : ancestors.map((a) => ({ node: a, matches: 0 }));
+    if (filteredAncestors.length) {
+      box.appendChild(el("div", "section-divider", "上文对话（" + filteredAncestors.length + " 条）"));
+      filteredAncestors.forEach((r) => {
+        matchTotal += r.matches;
+        box.appendChild(renderTweet(r.node, 0, false, rootScreenName, q));
+      });
+    }
+
+    // 主帖与回复树
+    if (data.root) {
+      if (q) {
+        const res = filterTweetTree(data.root, q);
+        matchTotal += res.matches;
+        if (res.node) {
+          box.appendChild(renderTweet(res.node, 0, true, rootScreenName, q));
+        }
+      } else {
+        box.appendChild(renderTweet(data.root, 0, true, rootScreenName, ""));
+      }
+    }
+
+    // 孤儿回复
+    const orphans = data.orphan_replies || [];
+    const filteredOrphans = q
+      ? orphans.map((o) => filterTweetTree(o, q)).filter((r) => r.node)
+      : orphans.map((o) => ({ node: o, matches: 0 }));
+    if (filteredOrphans.length) {
+      box.appendChild(el("div", "section-divider", "未关联父节点的回复（" + filteredOrphans.length + " 条，原父评论可能已删除）"));
+      filteredOrphans.forEach((r) => {
+        matchTotal += r.matches;
+        box.appendChild(renderTweet(r.node, 0, false, rootScreenName, q));
+      });
+    }
+
+    const matchTag = $("searchMatchTag");
+    if (q) {
+      matchTag.hidden = false;
+      matchTag.textContent = "匹配 " + matchTotal + " 条";
+      if (matchTotal === 0) {
+        box.appendChild(el("div", "empty", "没有匹配「" + $("treeSearch").value.trim() + "」的推文。"));
+      }
+    } else {
+      matchTag.hidden = true;
+    }
+  }
+
+  $("treeSearch").addEventListener("input", () => {
+    if (currentData) renderTree(currentData);
+  });
+
+  $("expandAllBtn").addEventListener("click", () => {
+    $("tree").querySelectorAll(".tweet.collapsed").forEach((node) => {
+      node.classList.remove("collapsed");
+      const h = node.querySelector(":scope > .tweet-head .collapsed-hint");
+      if (h) h.hidden = true;
+    });
+  });
+
+  $("collapseRepliesBtn").addEventListener("click", () => {
+    $("tree").querySelectorAll(".tweet:not(.root)").forEach((node) => {
+      const hasKids = node.querySelector(":scope > .tweet-body > .tweet-children");
+      if (hasKids) {
+        node.classList.add("collapsed");
+        const h = node.querySelector(":scope > .tweet-head .collapsed-hint");
+        if (h) h.hidden = false;
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------- 加载预览与 Markdown
+  async function loadPreview(filename) {
+    if (!filename) return;
+    currentOutputs.json = filename;
+    currentOutputs.md = filename.replace(/\.json$/, ".md");
+    try {
+      const res = await fetch("/api/preview/" + encodeURIComponent(filename));
+      if (!res.ok) { toast("预览失败：HTTP " + res.status, "err"); return; }
+      currentData = await res.json();
+      $("treeSearch").value = "";
+      renderTree(currentData);
+
+      $("copyMdBtn").disabled = false;
+      $("dlJsonBtn").disabled = false;
+      $("dlMdBtn").disabled = false;
+      $("copyMdBtn2").disabled = false;
+      $("dlMdBtn2").disabled = false;
+
+      // 同步加载 Markdown 原文用于 Tab 2 展示与极速复制
+      loadMarkdownText(currentOutputs.md);
+      highlightActiveHistory();
+    } catch (err) {
+      toast("预览失败：" + err, "err");
+    }
+  }
+
+  async function loadMarkdownText(mdFilename) {
+    currentMarkdown = "";
+    if (!mdFilename) return;
+    try {
+      const res = await fetch("/api/files/" + encodeURIComponent(mdFilename));
+      if (!res.ok) {
+        $("mdPreview").textContent = "对应的 Markdown 文件不存在。";
+        $("tabMdSize").hidden = true;
+        return;
+      }
+      currentMarkdown = await res.text();
+      $("mdPreview").textContent = currentMarkdown;
+      const chars = currentMarkdown.length;
+      const lines = currentMarkdown.split("\n").length;
+      $("tabMdSize").hidden = false;
+      $("tabMdSize").textContent = chars > 1000 ? (chars / 1000).toFixed(1) + "K 字" : chars + " 字";
+      $("mdStatsTag").textContent = mdFilename + " · " + chars + " 字符 · " + lines + " 行";
+    } catch (_err) {
+      $("mdPreview").textContent = "加载 Markdown 失败。";
+    }
+  }
+
+  async function doCopyMarkdown(mdFilename) {
+    const target = mdFilename || currentOutputs.md;
+    if (!target) return;
+    try {
+      let text = (target === currentOutputs.md && currentMarkdown) ? currentMarkdown : "";
+      if (!text) {
+        const res = await fetch("/api/files/" + encodeURIComponent(target));
+        if (!res.ok) { toast("读取 Markdown 失败", "err"); return; }
+        text = await res.text();
+      }
+      await copyText(text);
+      toast("已复制 Markdown（共 " + text.length + " 字符）", "ok");
+      log("已复制 Markdown 到剪贴板（" + target + "）。", "sys");
+    } catch (err) {
+      toast("复制失败：" + err, "err");
+    }
+  }
+
+  $("copyMdBtn").addEventListener("click", () => doCopyMarkdown());
+  $("copyMdBtn2").addEventListener("click", () => doCopyMarkdown());
+  $("dlJsonBtn").addEventListener("click", () => {
+    if (currentOutputs.json) window.location.href = "/api/files/" + encodeURIComponent(currentOutputs.json) + "?download=true";
+  });
+  const dlMdHandler = () => {
+    if (currentOutputs.md) window.location.href = "/api/files/" + encodeURIComponent(currentOutputs.md) + "?download=true";
+  };
+  $("dlMdBtn").addEventListener("click", dlMdHandler);
+  $("dlMdBtn2").addEventListener("click", dlMdHandler);
+
+  // ---------------------------------------------------------------- 历史记录（成对归组）
+  function groupHistoryFiles(files) {
+    const map = new Map();
+    files.forEach((entry) => {
+      const stem = entry.filename.replace(/\.(json|md)$/i, "");
+      if (!map.has(stem)) {
+        map.set(stem, { stem, json: null, md: null, modified_at: entry.modified_at, meta: null });
+      }
+      const g = map.get(stem);
+      if (entry.kind === "json") {
+        g.json = entry;
+        if (entry.meta) g.meta = entry.meta;
+      } else {
+        g.md = entry;
+      }
+      if (entry.modified_at > g.modified_at) g.modified_at = entry.modified_at;
+    });
+    return Array.from(map.values());
+  }
+
+  function highlightActiveHistory() {
+    $("historyList").querySelectorAll(".history-item").forEach((node) => {
+      node.classList.toggle("active-preview", Boolean(currentOutputs.json) && node.dataset.json === currentOutputs.json);
+    });
+  }
+
+  function renderHistoryList() {
+    const list = $("historyList");
+    list.textContent = "";
+    const q = ($("historySearch").value || "").trim().toLowerCase();
+    const groups = q
+      ? cachedHistoryGroups.filter((g) => {
+          const src = (g.meta && g.meta.source_url) || "";
+          return g.stem.toLowerCase().indexOf(q) !== -1 || src.toLowerCase().indexOf(q) !== -1;
+        })
+      : cachedHistoryGroups;
+
+    $("tabHistoryCount").textContent = String(cachedHistoryGroups.length);
+
+    if (!groups.length) {
+      list.appendChild(el("div", "empty", q ? "没有匹配的历史记录。" : "暂无历史导出记录。"));
+      return;
+    }
+
+    groups.forEach((group) => {
+      const item = el("div", "history-item");
+      if (group.json) item.dataset.json = group.json.filename;
+      if (currentOutputs.json && group.json && group.json.filename === currentOutputs.json) {
+        item.classList.add("active-preview");
+      }
+
+      const info = el("div", "history-info");
+      const meta = group.meta;
+      const titleRow = el("div", "history-title");
+      const label = meta && meta.root_id ? ("推文 #" + meta.root_id) : group.stem;
+      titleRow.appendChild(el("span", null, label));
+      if (meta) {
+        titleRow.appendChild(el("span", "tag accent", (meta.total_tweets ?? 0) + " 条"));
+        const stopInfo = STOP_LABELS[meta.stop_reason];
+        if (stopInfo) titleRow.appendChild(el("span", "tag " + stopInfo.cls, stopInfo.text));
+      }
+      if (group.json) {
+        titleRow.addEventListener("click", async () => {
+          await loadPreview(group.json.filename);
+          switchTab("tree");
+        });
+      }
+      info.appendChild(titleRow);
+
+      const sub = el("div", "history-sub");
+      sub.appendChild(el("span", null, fmtTime(group.modified_at)));
+      if (meta && meta.engine_used) {
+        sub.appendChild(el("span", null, ENGINE_LABELS[meta.engine_used] || meta.engine_used));
+      }
+      if (group.json) sub.appendChild(el("span", null, "JSON " + fmtBytes(group.json.size)));
+      if (group.md) sub.appendChild(el("span", null, "MD " + fmtBytes(group.md.size)));
+      info.appendChild(sub);
+      item.appendChild(info);
+
+      const actions = el("div", "history-actions");
+      if (group.json) {
+        const pvBtn = el("button", "primary xs", "预览");
+        pvBtn.type = "button";
+        pvBtn.addEventListener("click", async () => {
+          await loadPreview(group.json.filename);
+          switchTab("tree");
+        });
+        actions.appendChild(pvBtn);
+      }
+      if (group.md) {
+        const cpBtn = el("button", "xs", "复制 MD");
+        cpBtn.type = "button";
+        cpBtn.addEventListener("click", () => doCopyMarkdown(group.md.filename));
+        actions.appendChild(cpBtn);
+
+        const dlMd = el("button", "xs", "下载 MD");
+        dlMd.type = "button";
+        dlMd.addEventListener("click", () => {
+          window.location.href = "/api/files/" + encodeURIComponent(group.md.filename) + "?download=true";
+        });
+        actions.appendChild(dlMd);
+      }
+      if (group.json) {
+        const dlJson = el("button", "xs", "JSON");
+        dlJson.type = "button";
+        dlJson.addEventListener("click", () => {
+          window.location.href = "/api/files/" + encodeURIComponent(group.json.filename) + "?download=true";
+        });
+        actions.appendChild(dlJson);
+      }
+
+      const delTarget = (group.json || group.md).filename;
+      const delBtn = el("button", "ghost xs", "删除");
+      delBtn.type = "button";
+      delBtn.addEventListener("click", async () => {
+        if (delBtn.dataset.armed !== "1") {
+          delBtn.dataset.armed = "1";
+          delBtn.className = "danger xs";
+          delBtn.textContent = "确认删除";
+          setTimeout(() => {
+            if (delBtn.dataset.armed === "1") {
+              delBtn.dataset.armed = "";
+              delBtn.className = "ghost xs";
+              delBtn.textContent = "删除";
+            }
+          }, 3500);
+          return;
+        }
+        try {
+          const res = await fetch("/api/files/" + encodeURIComponent(delTarget) + "?pair=true", { method: "DELETE" });
+          if (!res.ok) { toast("删除失败", "err"); return; }
+          toast("已删除导出记录", "ok");
+          await refreshHistory();
+        } catch (err) {
+          toast("删除失败：" + err, "err");
+        }
+      });
+      actions.appendChild(delBtn);
+
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
+  }
+
+  async function refreshHistory() {
+    try {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      cachedHistoryGroups = groupHistoryFiles(data.files || []);
+      renderHistoryList();
+      if (!currentData) renderWelcome();
+    } catch (_err) {
+      $("historyList").textContent = "";
+      $("historyList").appendChild(el("div", "empty", "读取历史记录失败"));
+    }
+  }
+
+  $("historySearch").addEventListener("input", renderHistoryList);
+  $("refreshHistoryBtn").addEventListener("click", () => {
+    refreshHistory();
+    refreshCaptures();
+    toast("已刷新列表");
+  });
+
+  // ---------------------------------------------------------------- 离线重建缓存
+  async function refreshCaptures() {
+    const box = $("capturesList");
+    box.textContent = "";
+    try {
+      const res = await fetch("/api/captures");
+      const data = await res.json();
+      const caps = data.captures || [];
+      $("capturesDivider").hidden = !caps.length;
+      if (!caps.length) return;
+      caps.forEach((cap) => {
+        const item = el("div", "history-item");
+        const info = el("div", "history-info");
+        const title = el("div", "history-title");
+        title.appendChild(el("span", null, "缓存任务 " + cap.task_id));
+        if (cap.root_id) title.appendChild(el("span", "tag", "推文 #" + cap.root_id));
+        title.appendChild(el("span", "tag accent", cap.capture_count + " 批次"));
+        info.appendChild(title);
+        const sub = el("div", "history-sub");
+        sub.appendChild(el("span", null, fmtTime(cap.modified_at)));
+        if (cap.source_url) sub.appendChild(el("span", null, cap.source_url));
+        info.appendChild(sub);
+        item.appendChild(info);
+
+        const rbBtn = el("button", "sm", "离线重建导出");
+        rbBtn.type = "button";
+        rbBtn.addEventListener("click", async () => {
+          rbBtn.disabled = true;
+          rbBtn.textContent = "重建中…";
+          try {
+            const r = await fetch("/api/tasks/" + encodeURIComponent(cap.task_id) + "/rebuild", { method: "POST" });
+            const rd = await r.json().catch(() => ({}));
+            if (!r.ok) {
+              toast("重建失败：" + (rd.detail || r.status), "err");
+              return;
+            }
+            toast("离线重建完成：共 " + rd.total_tweets + " 条推文", "ok");
+            log("离线重建任务 " + cap.task_id + " 完成，导出 " + rd.output_json, "ok");
+            await refreshHistory();
+            await loadPreview(rd.output_json);
+            switchTab("tree");
+          } catch (err) {
+            toast("重建失败：" + err, "err");
+          } finally {
+            rbBtn.disabled = false;
+            rbBtn.textContent = "离线重建导出";
+          }
+        });
+        item.appendChild(rbBtn);
+        box.appendChild(item);
+      });
+    } catch (_err) {
+      $("capturesDivider").hidden = true;
+    }
+  }
+
+  // ---------------------------------------------------------------- 页面刷新时自动恢复进行中任务
+  async function restoreRunningTask() {
+    try {
+      const res = await fetch("/api/tasks");
+      const data = await res.json();
+      if (!data.running_task_id) return;
+      const tid = data.running_task_id;
+      const detailRes = await fetch("/api/tasks/" + encodeURIComponent(tid));
+      if (!detailRes.ok) return;
+      const taskData = await detailRes.json();
+      setRunningUI(true, taskData.status === "stopping" ? "正在停止…" : "抓取中", "accent");
+      $("statCount").textContent = String(taskData.captured_count || 0);
+      $("statReqs").textContent = String(taskData.requests_made || 0);
+      $("statDepth").textContent = "L" + (taskData.depth || 0) + " / 队" + (taskData.queue_size || 0);
+      if (taskData.engine_used) $("statEngine").textContent = ENGINE_LABELS[taskData.engine_used] || taskData.engine_used;
+      (taskData.logs || []).forEach((item) => log(item.message, item.level));
+      log("已自动重新连接到运行中的任务：" + tid, "sys");
+      connectEvents(tid);
+    } catch (_err) { /* ignore */ }
+  }
+
+  // ---------------------------------------------------------------- 启动初始化
+  loadPrefs();
+  syncFormDependencies();
+  updateUrlHint();
+  renderWelcome();
+  refreshAuth();
+  refreshHistory();
+  restoreRunningTask();
+  log("就绪。", "sys");
+})();
+</script>
+</body>
+</html>

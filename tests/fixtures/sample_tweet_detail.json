@@ -1,0 +1,594 @@
+{
+  "data": {
+    "threaded_conversation_with_injections_v2": {
+      "conversation_id": "1000000000000000001",
+      "instructions": [
+        {
+          "type": "TimelineAddEntries",
+          "entries": [
+            {
+              "entryId": "tweet-1000000000000000001",
+              "sortIndex": "1000000000000000001",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000001",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9001",
+                              "name": "Root User",
+                              "screen_name": "rootuser"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/root.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "views": { "count": "15400" },
+                      "legacy": {
+                        "id_str": "1000000000000000001",
+                        "created_at": "Wed Dec 10 08:15:30 +0000 2026",
+                        "full_text": "主帖正文 https://t.co/abc123",
+                        "entities": {
+                          "urls": [
+                            {
+                              "url": "https://t.co/abc123",
+                              "expanded_url": "https://example.com/real-article",
+                              "display_url": "example.com/real-article",
+                              "indices": [5, 24]
+                            }
+                          ]
+                        },
+                        "reply_count": 3,
+                        "retweet_count": 12,
+                        "favorite_count": 320,
+                        "quote_count": 5,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "9999999999999999999",
+                        "in_reply_to_screen_name": "legacyuser"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-9999999999999999999",
+              "sortIndex": "9999999999999999999",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "9999999999999999999",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "legacy": {
+                              "id_str": "9000",
+                              "name": "Legacy User",
+                              "screen_name": "legacyuser",
+                              "profile_image_url_https": "https://pbs.twimg.com/profile_images/legacy.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "9999999999999999999",
+                        "created_at": "Wed Dec 09 08:00:00 +0000 2026",
+                        "full_text": "这是主帖之前的上文内容",
+                        "entities": { "urls": [] },
+                        "reply_count": 1,
+                        "retweet_count": 0,
+                        "favorite_count": 8,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": null
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000002",
+              "sortIndex": "1000000000000000002",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "TweetWithVisibilityResults",
+                      "tweet": {
+                        "__typename": "Tweet",
+                        "rest_id": "1000000000000000002",
+                        "conversation_id": "1000000000000000001",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "core": {
+                                "rest_id": "9002",
+                                "name": "Reply User",
+                                "screen_name": "replyuser"
+                              },
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/reply.jpg"
+                              }
+                            }
+                          }
+                        },
+                        "note_tweet": {
+                          "note_tweet_results": {
+                            "result": {
+                              "text": "这是一条很长的推文正文，包含一个短链 https://t.co/note123 以及更多内容",
+                              "entity_set": {
+                                "urls": [
+                                  {
+                                    "url": "https://t.co/note123",
+                                    "expanded_url": "https://example.com/note-article",
+                                    "display_url": "example.com/note-article",
+                                    "indices": [19, 39]
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "legacy": {
+                          "id_str": "1000000000000000002",
+                          "created_at": "Wed Dec 10 09:00:00 +0000 2026",
+                          "full_text": "短版本正文 https://t.co/note123",
+                          "entities": { "urls": [] },
+                          "reply_count": 1,
+                          "retweet_count": 1,
+                          "favorite_count": 10,
+                          "quote_count": 0,
+                          "conversation_id": "1000000000000000001",
+                          "in_reply_to_status_id_str": "1000000000000000001",
+                          "in_reply_to_screen_name": "rootuser"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000003",
+              "sortIndex": "1000000000000000003",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000003",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9003",
+                              "name": "Photo User",
+                              "screen_name": "photouser"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/photo.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "1000000000000000003",
+                        "created_at": "Wed Dec 10 10:00:00 +0000 2026",
+                        "full_text": "带图片的回复",
+                        "entities": { "urls": [] },
+                        "extended_entities": {
+                          "media": [
+                            {
+                              "type": "photo",
+                              "media_url_https": "https://pbs.twimg.com/media/photo.jpg",
+                              "url": "https://t.co/photourl"
+                            }
+                          ]
+                        },
+                        "reply_count": 1,
+                        "retweet_count": 0,
+                        "favorite_count": 5,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "1000000000000000002",
+                        "in_reply_to_screen_name": "replyuser"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000004",
+              "sortIndex": "1000000000000000004",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000004",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9004",
+                              "name": "Video User",
+                              "screen_name": "videouser"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/video.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "1000000000000000004",
+                        "created_at": "Wed Dec 10 11:00:00 +0000 2026",
+                        "full_text": "带视频的回复",
+                        "entities": { "urls": [] },
+                        "extended_entities": {
+                          "media": [
+                            {
+                              "type": "video",
+                              "media_url_https": "https://pbs.twimg.com/media/thumb.jpg",
+                              "thumbnail_url": "https://pbs.twimg.com/media/thumb.jpg",
+                              "video_info": {
+                                "variants": [
+                                  {
+                                    "content_type": "application/x-mpegURL",
+                                    "url": "https://video.twimg.com/playlist.m3u8"
+                                  },
+                                  {
+                                    "content_type": "video/mp4",
+                                    "bitrate": 256000,
+                                    "url": "https://video.twimg.com/low.mp4"
+                                  },
+                                  {
+                                    "content_type": "video/mp4",
+                                    "bitrate": 2176000,
+                                    "url": "https://video.twimg.com/high.mp4"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "reply_count": 0,
+                        "retweet_count": 0,
+                        "favorite_count": 2,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "1000000000000000003",
+                        "in_reply_to_screen_name": "photouser"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000005",
+              "sortIndex": "1000000000000000005",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "TweetTombstone",
+                      "tombstone": { "text": { "text": "This Tweet was deleted" } }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000010",
+              "sortIndex": "1000000000000000010",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "TweetUnavailable",
+                      "unavailable": true
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000006",
+              "sortIndex": "1000000000000000006",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000006",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9006",
+                              "name": "Orphan User",
+                              "screen_name": "orphanuser"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/orphan.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "quoted_status_result": {
+                        "result": {
+                          "__typename": "Tweet",
+                          "rest_id": "2000000000000000001",
+                          "core": {
+                            "user_results": {
+                              "result": {
+                                "__typename": "User",
+                                "core": {
+                                  "rest_id": "9500",
+                                  "name": "Quoted User",
+                                  "screen_name": "quoteduser"
+                                },
+                                "avatar": {
+                                  "image_url": "https://pbs.twimg.com/profile_images/quoted.jpg"
+                                }
+                              }
+                            }
+                          },
+                          "legacy": {
+                            "id_str": "2000000000000000001",
+                            "created_at": "Tue Dec 08 12:00:00 +0000 2026",
+                            "full_text": "被引用的推文正文",
+                            "entities": { "urls": [] },
+                            "reply_count": 0,
+                            "retweet_count": 0,
+                            "favorite_count": 99,
+                            "quote_count": 0,
+                            "conversation_id": "2000000000000000001"
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "1000000000000000006",
+                        "created_at": "Wed Dec 10 12:00:00 +0000 2026",
+                        "full_text": "父评论已被删除的回复",
+                        "entities": { "urls": [] },
+                        "reply_count": 1,
+                        "retweet_count": 0,
+                        "favorite_count": 3,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "8888888888888888888",
+                        "in_reply_to_screen_name": "ghostuser"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "tweet-1000000000000000007",
+              "sortIndex": "1000000000000000007",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000007",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9007",
+                              "name": "Orphan Child",
+                              "screen_name": "orphanchild"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/orphanchild.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "1000000000000000007",
+                        "created_at": "Wed Dec 10 13:00:00 +0000 2026",
+                        "full_text": "孤儿回复的子回复",
+                        "entities": {
+                          "urls": [],
+                          "media": [
+                            {
+                              "type": "photo",
+                              "media_url_https": "https://pbs.twimg.com/media/legacy_media.jpg"
+                            }
+                          ]
+                        },
+                        "reply_count": 0,
+                        "retweet_count": 0,
+                        "favorite_count": 1,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "1000000000000000006",
+                        "in_reply_to_screen_name": "orphanuser"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entryId": "profile-conversation-1000000000000000001",
+              "sortIndex": "1000000000000000008",
+              "content": {
+                "entryType": "TimelineTimelineModule",
+                "items": [
+                  {
+                    "entryId": "tweet-1000000000000000008",
+                    "sortIndex": "1000000000000000008",
+                    "item": {
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "1000000000000000008",
+                            "conversation_id": "1000000000000000001",
+                            "core": {
+                              "user_results": {
+                                "result": {
+                                  "__typename": "User",
+                                  "core": {
+                                    "rest_id": "9008",
+                                    "name": "Module User",
+                                    "screen_name": "moduleuser"
+                                  },
+                                  "avatar": {
+                                    "image_url": "https://pbs.twimg.com/profile_images/module.jpg"
+                                  }
+                                }
+                              }
+                            },
+                            "legacy": {
+                              "id_str": "1000000000000000008",
+                              "created_at": "Wed Dec 10 14:00:00 +0000 2026",
+                              "full_text": "对话模块里的回复",
+                              "entities": { "urls": [] },
+                              "reply_count": 1,
+                              "retweet_count": 0,
+                              "favorite_count": 4,
+                              "quote_count": 0,
+                              "conversation_id": "1000000000000000001",
+                              "in_reply_to_status_id_str": "1000000000000000001",
+                              "in_reply_to_screen_name": "rootuser"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "entryId": "cursor-bottom-1000000000000000001",
+              "content": {
+                "entryType": "TimelineTimelineCursor",
+                "cursorType": "Bottom",
+                "value": "CURSOR_BOTTOM_VALUE"
+              }
+            },
+            {
+              "entryId": "cursor-showmore-1000000000000000001",
+              "content": {
+                "entryType": "TimelineTimelineCursor",
+                "cursorType": "ShowMoreThreads",
+                "value": "CURSOR_SHOW_MORE_THREADS_VALUE"
+              }
+            }
+          ]
+        },
+        {
+          "type": "TimelineAddToModule",
+          "entryId": "profile-conversation-1000000000000000001",
+          "moduleItems": [
+            {
+              "entryId": "tweet-1000000000000000009",
+              "sortIndex": "1000000000000000009",
+              "item": {
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "1000000000000000009",
+                      "conversation_id": "1000000000000000001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "core": {
+                              "rest_id": "9009",
+                              "name": "Lazy User",
+                              "screen_name": "lazyuser"
+                            },
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/lazy.jpg"
+                            }
+                          }
+                        }
+                      },
+                      "legacy": {
+                        "id_str": "1000000000000000009",
+                        "created_at": "Wed Dec 10 15:00:00 +0000 2026",
+                        "full_text": "懒加载模块中的子回复",
+                        "entities": { "urls": [] },
+                        "reply_count": 0,
+                        "retweet_count": 0,
+                        "favorite_count": 2,
+                        "quote_count": 0,
+                        "conversation_id": "1000000000000000001",
+                        "in_reply_to_status_id_str": "1000000000000000008",
+                        "in_reply_to_screen_name": "moduleuser"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "TimelineReplaceEntry",
+          "entry": {
+            "entryId": "cursor-bottom-1000000000000000001",
+            "content": {
+              "entryType": "TimelineTimelineCursor",
+              "cursorType": "Bottom",
+              "value": "CURSOR_REPLACE_BOTTOM_VALUE"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

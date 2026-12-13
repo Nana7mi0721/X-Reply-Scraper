@@ -1,0 +1,101 @@
+{
+  "data": {
+    "tweet": {
+      "result": {
+        "rest_id": "1000000000000000001",
+        "core": {
+          "conversation_id": "1000000000000000001",
+          "user_results": {
+            "result": {
+              "__typename": "User",
+              "core": {
+                "rest_id": "9001",
+                "name": "Root User",
+                "screen_name": "rootuser"
+              },
+              "avatar": {
+                "image_url": "https://pbs.twimg.com/profile_images/root.jpg"
+              }
+            }
+          }
+        },
+        "legacy": {
+          "id_str": "1000000000000000001",
+          "created_at": "Wed Dec 10 08:15:30 +0000 2026",
+          "full_text": "ModeratedTimeline 形态的主帖",
+          "entities": { "urls": [] },
+          "reply_count": 1,
+          "retweet_count": 0,
+          "favorite_count": 0,
+          "quote_count": 0,
+          "conversation_id": "1000000000000000001",
+          "in_reply_to_status_id_str": null
+        },
+        "timeline_response": {
+          "timeline": {
+            "instructions": [
+              {
+                "type": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "entryId": "tweet-3000000000000000001",
+                    "sortIndex": "3000000000000000001",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "3000000000000000001",
+                            "conversation_id": "1000000000000000001",
+                            "core": {
+                              "user_results": {
+                                "result": {
+                                  "__typename": "User",
+                                  "core": {
+                                    "rest_id": "9003",
+                                    "name": "Mod User",
+                                    "screen_name": "moduser"
+                                  },
+                                  "avatar": {
+                                    "image_url": "https://pbs.twimg.com/profile_images/mod.jpg"
+                                  }
+                                }
+                              }
+                            },
+                            "legacy": {
+                              "id_str": "3000000000000000001",
+                              "created_at": "Wed Dec 10 16:00:00 +0000 2026",
+                              "full_text": "来自 ModeratedTimeline 的回复",
+                              "entities": { "urls": [] },
+                              "reply_count": 0,
+                              "retweet_count": 0,
+                              "favorite_count": 0,
+                              "quote_count": 0,
+                              "conversation_id": "1000000000000000001",
+                              "in_reply_to_status_id_str": "1000000000000000001",
+                              "in_reply_to_screen_name": "rootuser"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "cursor-bottom-3000000000000000001",
+                    "content": {
+                      "entryType": "TimelineTimelineCursor",
+                      "cursorType": "Bottom",
+                      "value": "MODERATED_CURSOR_BOTTOM"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

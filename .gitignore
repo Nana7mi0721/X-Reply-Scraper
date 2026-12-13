@@ -1,0 +1,33 @@
+# 运行时数据（浏览器登录态 / 原始响应缓存 / 启动器配置）
+data/
+outputs/
+launcher_settings.json
+
+# 本地文档目录
+docs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 日志与环境/快捷方式
+*.log
+.env
+*.lnk
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
